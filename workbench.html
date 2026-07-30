@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Work Buddy">
+<meta name="theme-color" content="#3da666">
+<link rel="manifest" href="./manifest.json">
+<title>Work Buddy 工作台</title>
+<style>
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.35);
+  --glass-hover: rgba(255, 255, 255, 0.28);
+  --glass-solid: rgba(255, 255, 255, 0.55);
+  --text: #1a2a3a;
+  --text-dim: #5a8a6a;
+  --accent: #3da666;
+  --accent-light: #5dba7d;
+  --accent-dark: #2d8a55;
+  --green: #27ae60;
+  --red: #e74c3c;
+  --yellow: #f1c40f;
+  --blue: #5dade2;
+  --purple: #a569bd;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(31, 135, 80, 0.15);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Segoe UI', 'Microsoft YaHei', -apple-system, sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 35%, #c8e6c5 65%, #b8d8b8 100%);
+  background-attachment: fixed;
+  color: var(--text);
+  overflow: hidden;
+}
+body::before, body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  z-index: -1;
+  pointer-events: none;
+}
+body::before {
+  width: 500px; height: 500px;
+  background: rgba(93, 186, 125, 0.25);
+  top: -120px; left: -120px;
+}
+body::after {
+  width: 400px; height: 400px;
+  background: rgba(220, 237, 193, 0.35);
+  bottom: -100px; right: -100px;
+}
+.app { display: flex; height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  width: 220px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  z-index: 10;
+}
+.sidebar-header {
+  padding: 20px 16px 8px;
+  font-size: 20px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-dark);
+}
+.sidebar-sub { padding: 0 16px 12px; font-size: 11px; color: var(--text-dim); }
+.menu-list { flex: 1; padding: 0 8px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 3px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  position: relative;
+  user-select: none;
+}
+.menu-item:hover { background: var(--glass-hover); }
+.menu-item.active { background: rgba(61, 166, 102, 0.25); color: var(--accent-dark); }
+.menu-item .mi-icon { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+.menu-item .mi-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item .mi-edit, .menu-item .mi-del { display: none; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.menu-item .mi-edit { opacity: 0.5; }
+.menu-item .mi-del { color: var(--red); opacity: 0.6; }
+.menu-item:hover .mi-edit, .menu-item:hover .mi-del { display: block; }
+.menu-item .mi-edit:hover { opacity: 1; }
+.menu-item .mi-del:hover { opacity: 1; }
+.add-menu-row { display: flex; gap: 4px; padding: 8px 8px; }
+.add-menu-row input {
+  flex: 1;
+  background: rgba(255,255,255,0.35);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.add-menu-row input:focus { outline: none; border-color: var(--accent); }
+.add-menu-row input::placeholder { color: var(--text-dim); }
+.add-menu-row button {
+  background: var(--accent); color: #fff; border: none; border-radius: 10px;
+  padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--glass-border); text-align: center; }
+.sidebar-footer .cd-num { font-size: 36px; font-weight: 800; color: var(--accent); line-height: 1; }
+.sidebar-footer .cd-label { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+
+/* Countdown Banner */
+.countdown-banner {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 12px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow);
+}
+.countdown-banner .cd-icon { font-size: 28px; }
+.countdown-banner .cd-info { flex: 1; }
+.countdown-banner .cd-info .cd-big { font-size: 22px; font-weight: 800; color: var(--accent); }
+.countdown-banner .cd-info .cd-txt { font-size: 12px; color: var(--text-dim); }
+
+/* Subject Tabs (Pill style) */
+.subject-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.subject-tab {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: rgba(255,255,255,0.25);
+  border: 1px solid var(--glass-border);
+  transition: all 0.2s;
+  user-select: none;
+  white-space: nowrap;
+}
+.subject-tab:hover { background: rgba(255,255,255,0.4); }
+.subject-tab.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(61,166,102,0.3);
+}
+
+/* Main */
+.main { flex: 1; overflow-y: auto; padding: 20px 24px; }
+.module { display: none; }
+.module.active { display: block; }
+.module-header { font-size: 22px; font-weight: 800; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.module-desc { font-size: 13px; color: var(--text-dim); margin-bottom: 18px; }
+
+/* Glass Card */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+/* Inputs */
+input, select, textarea {
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+}
+input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+textarea { resize: vertical; min-height: 50px; }
+input::placeholder, textarea::placeholder { color: var(--text-dim); }
+
+/* Buttons */
+.btn {
+  padding: 8px 18px; border: none; border-radius: 10px;
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  transition: all 0.15s; display: inline-flex; align-items: center; gap: 4px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-green { background: var(--green); color: #fff; }
+.btn-red { background: var(--red); color: #fff; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-ghost { background: rgba(255,255,255,0.3); color: var(--text-dim); border: 1px solid var(--glass-border); }
+.btn-icon { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; opacity: 0.5; transition: opacity 0.15s; }
+.btn-icon:hover { opacity: 1; }
+
+/* Content Items */
+.content-item {
+  background: rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition: all 0.2s;
+}
+.content-item:hover { background: rgba(255, 255, 255, 0.45); }
+.content-item.completed { opacity: 0.5; }
+.content-item.completed .ci-text { text-decoration: line-through; }
+.ci-checkbox {
+  width: 20px; height: 20px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all 0.2s;
+  margin-top: 2px;
+}
+.ci-checkbox.checked { background: var(--green); border-color: var(--green); }
+.ci-checkbox.checked::after { content: '\2713'; color: #fff; font-size: 13px; font-weight: bold; }
+.ci-text { flex: 1; font-size: 14px; line-height: 1.5; }
+.ci-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.add-row { display: flex; gap: 6px; margin-top: 12px; }
+.add-row input { flex: 1; }
+
+/* Speaking extra */
+.speak-en { font-weight: 700; font-size: 15px; }
+.speak-cn { font-size: 12px; color: var(--text-dim); }
+.speak-icon { font-size: 14px; cursor: pointer; margin-left: 4px; }
+
+/* News link */
+.news-link { font-size: 12px; color: var(--accent); text-decoration: none; margin-left: 6px; }
+.news-link:hover { text-decoration: underline; }
+
+/* Pill tags */
+.pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.pill-green { background: rgba(39,174,96,0.2); color: var(--green); }
+
+/* Stats */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 10px; }
+.stat-box { background: rgba(255,255,255,0.3); border-radius: 12px; padding: 12px; text-align: center; }
+.stat-box .sv { font-size: 22px; font-weight: 800; color: var(--accent); }
+.stat-box .sl { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+/* Timer */
+.timer-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px; padding: 12px 24px;
+  font-size: 14px; font-weight: 600; color: var(--text);
+  z-index: 3000; transition: transform 0.3s ease; box-shadow: var(--shadow);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* Edit Modal */
+.edit-overlay {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(4px);
+  display: none; justify-content: center; align-items: center; z-index: 2000;
+}
+.edit-overlay.show { display: flex; }
+.edit-box {
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(30px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 24px;
+  max-width: 380px; width: 90%; box-shadow: var(--shadow);
+}
+.edit-box h3 { font-size: 18px; margin-bottom: 14px; }
+.edit-box .eb-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+/* Phonetics popup */
+.phonetics-tip {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(61,166,102,0.15);
+  padding: 2px 8px;
+  border-radius: 8px;
+  margin-left: 6px;
+}
+
+/* Mobile */
+.mobile-toggle {
+  display: none; position: fixed; top: 12px; left: 12px; z-index: 1500;
+  background: var(--glass-bg); backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border); border-radius: 10px;
+  padding: 8px 14px; font-size: 18px; cursor: pointer;
+}
+.mobile-overlay {
+  display: none; position: fixed; top:0; left:0; width:100%; height:100%;
+  background: rgba(0,0,0,0.3); z-index: 999;
+}
+.mobile-overlay.show { display: block; }
+@media (max-width: 768px) {
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 1000; transform: translateX(-100%); transition: transform 0.25s; width: 220px; }
+  .sidebar.open { transform: translateX(0); }
+  .mobile-toggle { display: block; }
+  .main { padding: 56px 12px 20px; }
+  .module-header { font-size: 18px; }
+  .subject-tabs { gap: 6px; }
+  .subject-tab { padding: 6px 12px; font-size: 12px; }
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(61,166,102,0.3); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="mobile-overlay" id="mobileOverlay" onclick="closeSidebar()"></div>
+<div class="mobile-toggle" onclick="openSidebar()">☰</div>
+
+<div class="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header"><span>🌿</span> Work Buddy</div>
+    <div class="sidebar-sub">个人学习工作台</div>
+    <div class="menu-list" id="menuList"></div>
+    <div class="add-menu-row">
+      <input type="text" id="newMenuName" placeholder="新模块名..." onkeydown="if(event.key==='Enter')addMenuItem()">
+      <button onclick="addMenuItem()">+ 添加</button>
+    </div>
+    <div class="sidebar-footer">
+      <div class="cd-num" id="cdDays">--</div>
+      <div class="cd-label">距 2026.10.24 自考</div>
+    </div>
+  </div>
+  <div class="main" id="mainContent"></div>
+</div>
+
+<div class="edit-overlay" id="editModal">
+  <div class="edit-box">
+    <h3>✏️ 编辑</h3>
+    <input type="text" id="editInput" onkeydown="if(event.key==='Enter')confirmEdit()">
+    <div class="eb-actions">
+      <button class="btn btn-ghost" onclick="closeEdit()">取消</button>
+      <button class="btn btn-primary" onclick="confirmEdit()">确认</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========== Constants ========== 
+var EXAM_DATE = '2026-10-24';
+var MODULE_ICONS = ['📌','📝','🎯','⭐','💡','🔬','🎨','🎵','☕','🧩','🌈','🔥'];
+
+// ========== Subject Config (for 自考冲刺 module) ========== 
+var SUBJECTS = [
+  { id: 's1', label: '管理会计', icon: '📊', color: '#27ae60' },
+  { id: 's2', label: '内控与风控', icon: '🛡️', color: '#2ecc71' },
+  { id: 's3', label: '线性代数', icon: '📐', color: '#1abc9c' },
+  { id: 's4', label: '英语', icon: '📖', color: '#16a085' },
+];
+
+var SUBJECT_DEFAULTS = {
+  's1': [
+    { text: '第一章 总论：管理会计概述', done: false },
+    { text: '第二章 成本性态分析', done: false },
+    { text: '第三章 变动成本法', done: true },
+    { text: '第四章 本量利分析（重点）', done: false },
+    { text: '第五章 预算编制', done: false },
+  ],
+  's2': [
+    { text: '第一章 内部控制概述', done: false },
+    { text: '第二章 风险管理框架', done: false },
+    { text: '第三章 内部环境分析', done: false },
+    { text: '第四章 控制活动与程序', done: false },
+  ],
+  's3': [
+    { text: '第一章 行列式（计算与性质）', done: true },
+    { text: '第二章 矩阵及其运算', done: false },
+    { text: '第三章 向量组的线性相关性', done: false },
+    { text: '第四章 线性方程组求解', done: false },
+    { text: '第五章 特征值与特征向量', done: false },
+  ],
+  's4': [
+    { text: '词汇：Unit 1-5 复习', done: false },
+    { text: '语法：虚拟语气专题', done: false },
+    { text: '阅读理解练习 5篇', done: false },
+    { text: '翻译技巧：中英互译', done: false },
+  ],
+};
+
+// ========== State ========== 
+var state = {
+  menus: [
+    { id:'zk', icon:'⭐', label:'自考冲刺', type:'exam' },
+    { id:'m5', icon:'📰', label:'人民日报', type:'newspaper' },
+    { id:'m6', icon:'💪', label:'健身', type:'fitness' },
+    { id:'m7', icon:'🧵', label:'缝纫', type:'sewing' },
+    { id:'m8', icon:'🗣️', label:'英语口语', type:'speaking' },
+    { id:'m9', icon:'🏮', label:'中国文化', type:'culture' },
+  ],
+  activeMenu: 'zk',
+  activeSubject: 's1',
+  data: {},
+  timers: {},
+  timerIntervals: {},
+  editTarget: null,
+};
+
+// ========== Persistence ========== 
+function saveState() {
+  var save = JSON.parse(JSON.stringify(state));
+  save.timerIntervals = {};
+  localStorage.setItem('wb_v4', JSON.stringify(save));
+}
+function loadState() {
+  var s = localStorage.getItem('wb_v4');
+  if (s) {
+    try {
+      var data = JSON.parse(s);
+      state.menus = data.menus || state.menus;
+      state.activeMenu = data.activeMenu || state.activeMenu;
+      state.activeSubject = data.activeSubject || state.activeSubject;
+      state.data = data.data || {};
+      state.timers = data.timers || {};
+      state.timerIntervals = {};
+    } catch(e) {}
+  }
+}
+
+// ========== Data Generators ========== 
+function generateNews(seed) {
+  var all = [
+    { title: '推动高质量发展：新质生产力成核心引擎', link: 'http://paper.people.com.cn' },
+    { title: '国务院常务会议部署优化营商环境新举措', link: 'http://paper.people.com.cn' },
+    { title: '科技创新引领：多个重大项目取得突破进展', link: 'http://paper.people.com.cn' },
+    { title: '乡村振兴战略深入推进，农民增收成效显著', link: 'http://paper.people.com.cn' },
+    { title: '教育部发文深化高等教育改革与人才培养', link: 'http://paper.people.com.cn' },
+    { title: '生态文明建设：碳达峰碳中和稳步推进', link: 'http://paper.people.com.cn' },
+    { title: '中国文化海外传播：孔子学院全球持续扩展', link: 'http://paper.people.com.cn' },
+    { title: '数字经济发展：人工智能赋能千行百业', link: 'http://paper.people.com.cn' },
+    { title: '健康中国行动：全民健身计划新阶段启动', link: 'http://paper.people.com.cn' },
+    { title: '一带一路倡议：国际合作成果丰硕', link: 'http://paper.people.com.cn' },
+    { title: '社会保障体系完善：养老金上调方案出台', link: 'http://paper.people.com.cn' },
+    { title: '粮食安全：全年产量再创新高', link: 'http://paper.people.com.cn' },
+  ];
+  var result = [];
+  for (var i = 0; i < 4; i++) result.push(all[(seed * 3 + i * 5) % all.length]);
+  return result;
+}
+
+function generateSpeaking(seed) {
+  var all = [
+    { en: 'Could you please tell me how to get to the library?', cn: '请问去图书馆怎么走？', ph: '/kʊd jʊ pliːz tel miː haʊ tə get tə ðə ˈlaɪbrəri/' },
+    { en: 'I would like to book a table for two at 7 PM.', cn: '我想预订一桌两人座，晚上7点。', ph: '/aɪ wʊd laɪk tə bʊk ə ˈteɪbl fɔː tuː ət sevn pɪˈem/' },
+    { en: 'What do you think about this plan?', cn: '你觉得这个计划怎么样？', ph: '/wɒt dʊ jʊ θɪŋk əˈbaʊt ðɪs plæn/' },
+    { en: 'I am really interested in learning about Chinese culture.', cn: '我对学习中国文化非常感兴趣。', ph: '/aɪ æm ˈriːəli ˈɪntərəstɪd ɪn ˈlɜːnɪŋ əˈbaʊt ˈtʃaɪniːz ˈkʌltʃə/' },
+    { en: 'Could you explain this word to me again?', cn: '你能再给我解释一下这个词吗？', ph: '/kʊd jʊ eksˈpleɪn ðɪs wɜːd tə miː əˈgen/' },
+    { en: 'I have been studying English for three years.', cn: '我已经学了三年英语了。', ph: '/aɪ hæv bɪn ˈstʌdɪɪŋ ˈɪŋglɪʃ fɔː θriː jɪəz/' },
+    { en: 'What are your plans for the weekend?', cn: '你周末有什么计划？', ph: '/wɒt ɑː jʊə plæn fɔː ðə wiːkˈend/' },
+    { en: 'I think reading every day is a good habit.', cn: '我认为每天阅读是个好习惯。', ph: '/aɪ θɪŋk ˈriːdɪŋ ˈevri deɪ ɪz ə gʊd ˈhæbɪt/' },
+    { en: 'How long does it take to finish this book?', cn: '读完这本书需要多长时间？', ph: '/haʊ lɒŋ dʌz ɪt teɪk tə ˈfɪnɪʃ ðɪs bʊk/' },
+    { en: 'I prefer morning exercise to evening workouts.', cn: '比起晚上锻炼，我更喜欢晨练。', ph: '/aɪ prɪˈfɜː mɔːnɪŋ ˈeksəsaɪz tə ˈiːvnɪŋ wɜːkaʊts/' },
+    { en: 'Would you mind opening the window?', cn: '你介意把窗户打开吗？', ph: '/wʊd jʊ maɪnd ˈəʊpnɪŋ ðə ˈwɪndəʊ/' },
+    { en: 'I am looking forward to the exam results.', cn: '我期待考试结果。', ph: '/aɪ æm lʊkɪŋ fɔːwəd tə ðə eksˈæm rɪˈzʌlts/' },
+  ];
+  var result = [];
+  for (var i = 0; i < 4; i++) result.push(all[(seed * 2 + i * 3) % all.length]);
+  return result;
+}
+
+function generateCulture(seed) {
+  var all = [
+    { title: '唐朝丝绸之路', content: '唐朝通过丝绸之路与中亚、西亚乃至欧洲进行贸易，长安成为国际大都市，丝绸、瓷器、茶叶为主要出口品。' },
+    { title: '拱手礼的讲究', content: '拱手礼男子左手在外右手在内（吉拜），女子相反。行礼时身体微躬，双手合抱于胸前。' },
+    { title: '宋代理学兴起', content: '程颢、程颐、朱熹等理学家将儒家思想与佛道融合，强调存天理灭人欲，影响后世数百年。' },
+    { title: '餐桌座次安排', content: '中国传统以左为尊、面朝大门为主位。圆桌就餐时正对门的位置为主宾位，左右依次排列。' },
+    { title: '明朝郑和下西洋', content: '1405-1433年郑和七次率船队远航，最远到达非洲东海岸，展示了明朝国力，促进了中外交流。' },
+    { title: '敬茶的礼仪', content: '给长辈敬茶应双手奉上，茶杯七分满。接受他人敬茶时应起身或以指轻叩桌面表示感谢。' },
+    { title: '汉武帝独尊儒术', content: '董仲舒建议罢黜百家独尊儒术，汉武帝采纳后儒家成为官方学说，影响中国两千余年。' },
+    { title: '见面问候礼仪', content: '传统见面礼为拱手或作揖，现代社交中握手为常见。与长辈见面应主动问候使用尊称。' },
+    { title: '清朝洋务运动', content: '19世纪60-90年代李鸿章、张之洞等推动师夷长技以自强，创办近代工业和新式学堂。' },
+    { title: '送礼的禁忌', content: '不宜送钟（谐音终）、伞（谐音散）。礼物应双手递送，包装宜用红色或金色。' },
+  ];
+  var result = [];
+  for (var i = 0; i < 5; i++) result.push(all[(seed + i * 2) % all.length]);
+  return result;
+}
+
+function generateSewingVideo(seed) {
+  var videos = [
+    { title: '缝纫机新手入门10分钟教程', search: '缝纫机新手教程' },
+    { title: '手缝基础针法详解', search: '手缝基础针法' },
+    { title: '拉链安装三种方法对比', search: '拉链缝制教程' },
+    { title: '包边条制作与安装全流程', search: '包边条教程' },
+    { title: '帆布背包制作全过程', search: '布艺背包教程' },
+    { title: '裙子裁剪与缝制入门', search: '裙子制作教程' },
+  ];
+  return videos[(seed - 1) % videos.length];
+}
+
+// ========== Init Data ========== 
+function initDefaultData() {
+  var seed = new Date().getDate();
+  // Init subject data
+  SUBJECTS.forEach(function(sub) {
+    if (!state.data[sub.id]) {
+      state.data[sub.id] = SUBJECT_DEFAULTS[sub.id] ? JSON.parse(JSON.stringify(SUBJECT_DEFAULTS[sub.id])) : [{ text: '第一章 学习内容', done: false }];
+    }
+    if (!state.timers[sub.id]) state.timers[sub.id] = 0;
+  });
+  // Init other modules
+  state.menus.forEach(function(m) {
+    if (m.type === 'exam') return; // subjects handled above
+    if (state.data[m.id]) return;
+    if (m.type === 'newspaper') {
+      state.data[m.id] = generateNews(seed).map(function(n){ return { text: n.title, done: false, link: n.link }; });
+    } else if (m.type === 'fitness') {
+      state.data[m.id] = [
+        { text: '热身：开合跳3分钟 + 动态拉伸5分钟', done: false, meta: '8分钟' },
+        { text: '力量：深蹲4x15 + 俯卧撑4x12', done: false, meta: '25分钟' },
+        { text: '有氧：跳绳30分钟', done: false, meta: '30分钟' },
+        { text: '拉伸：全身静态拉伸放松', done: false, meta: '10分钟' },
+      ];
+    } else if (m.type === 'sewing') {
+      state.data[m.id] = [
+        { text: '平缝练习：直线走缝10组', done: false, video: 'B站搜索：缝纫机直线练习' },
+        { text: '锁边技巧：Z字形缝法', done: false, video: 'B站搜索：锁边缝法教程' },
+        { text: '拉链安装：三种方法对比', done: false, video: 'B站搜索：拉链缝制教程' },
+        { text: '布料裁剪：看图裁剪与标记', done: false, video: 'B站搜索：布料裁剪入门' },
+      ];
+    } else if (m.type === 'speaking') {
+      state.data[m.id] = generateSpeaking(seed).map(function(s){ return { text: s.en + ' | ' + s.cn, done: false, ph: s.ph }; });
+    } else if (m.type === 'culture') {
+      state.data[m.id] = generateCulture(seed).map(function(c){ return { text: c.title + '：' + c.content, done: false }; });
+    } else {
+      state.data[m.id] = [];
+    }
+    state.timers[m.id] = state.timers[m.id] || 0;
+  });
+}
+
+function checkDailyRefresh() {
+  var today = new Date().toDateString();
+  var lastRefresh = localStorage.getItem('wb_v4_last_refresh');
+  if (lastRefresh !== today) {
+    var seed = new Date().getDate();
+    state.menus.forEach(function(m) {
+      if (m.type === 'newspaper') {
+        var userItems = (state.data[m.id] || []).slice(4);
+        state.data[m.id] = generateNews(seed).map(function(n){ return { text: n.title, done: false, link: n.link }; }).concat(userItems);
+      } else if (m.type === 'speaking') {
+        var userItems2 = (state.data[m.id] || []).slice(4);
+        state.data[m.id] = generateSpeaking(seed).map(function(s){ return { text: s.en + ' | ' + s.cn, done: false, ph: s.ph }; }).concat(userItems2);
+      } else if (m.type === 'culture') {
+        var userItems3 = (state.data[m.id] || []).slice(5);
+        state.data[m.id] = generateCulture(seed).map(function(c){ return { text: c.title + '：' + c.content, done: false }; }).concat(userItems3);
+      }
+    });
+    localStorage.setItem('wb_v4_last_refresh', today);
+    saveState();
+  }
+}
+
+// ========== Countdown ========== 
+function updateCountdown() {
+  var now = new Date();
+  var exam = new Date(EXAM_DATE);
+  var days = Math.max(0, Math.ceil((exam - now) / 86400000));
+  document.getElementById('cdDays').textContent = days;
+}
+
+// ========== Toast ========== 
+var toastTO = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTO);
+  toastTO = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+// ========== Sidebar ========== 
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('mobileOverlay').classList.add('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('show');
+}
+
+function renderMenu() {
+  var list = document.getElementById('menuList');
+  list.innerHTML = state.menus.map(function(m) {
+    return '<div class="menu-item ' + (m.id === state.activeMenu ? 'active' : '') + '" onclick="switchMenu(\'' + m.id + '\')">' +
+      '<span class="mi-icon">' + m.icon + '</span>' +
+      '<span class="mi-label">' + m.label + '</span>' +
+      '<span class="mi-edit" onclick="event.stopPropagation();startEditMenu(\'' + m.id + '\')" title="重命名">✏️</span>' +
+      '<span class="mi-del" onclick="event.stopPropagation();deleteMenu(\'' + m.id + '\')" title="删除">✕</span>' +
+    '</div>';
+  }).join('');
+}
+
+function switchMenu(id) {
+  state.activeMenu = id;
+  saveState();
+  renderMenu();
+  renderContent();
+  if (window.innerWidth <= 768) closeSidebar();
+}
+
+function addMenuItem() {
+  var input = document.getElementById('newMenuName');
+  var name = input.value.trim();
+  if (!name) return;
+  var id = 'm' + Date.now();
+  var iconIdx = state.menus.length % MODULE_ICONS.length;
+  state.menus.push({ id: id, icon: MODULE_ICONS[iconIdx], label: name, type: 'custom' });
+  state.data[id] = [];
+  state.timers[id] = 0;
+  input.value = '';
+  saveState();
+  renderMenu();
+  switchMenu(id);
+  showToast('已添加模块：' + name);
+}
+
+function deleteMenu(id) {
+  var m = state.menus.find(function(x){ return x.id === id; });
+  if (!m) return;
+  if (!confirm('确定删除「' + m.label + '」吗？所有内容将丢失。')) return;
+  state.menus = state.menus.filter(function(x){ return x.id !== id; });
+  delete state.data[id];
+  if (state.activeMenu === id) state.activeMenu = state.menus[0] ? state.menus[0].id : '';
+  saveState();
+  renderMenu();
+  renderContent();
+  showToast('已删除：' + m.label);
+}
+
+function startEditMenu(id) {
+  var m = state.menus.find(function(x){ return x.id === id; });
+  if (!m) return;
+  state.editTarget = { type: 'menu', menuId: id };
+  var input = document.getElementById('editInput');
+  input.value = m.label;
+  document.getElementById('editModal').classList.add('show');
+  setTimeout(function(){ input.focus(); }, 100);
+}
+
+function closeEdit() {
+  document.getElementById('editModal').classList.remove('show');
+  state.editTarget = null;
+}
+
+function confirmEdit() {
+  var val = document.getElementById('editInput').value.trim();
+  if (!val) { closeEdit(); return; }
+  if (state.editTarget && state.editTarget.type === 'menu') {
+    var m = state.menus.find(function(x){ return x.id === state.editTarget.menuId; });
+    if (m) m.label = val;
+    renderMenu();
+  } else if (state.editTarget && state.editTarget.type === 'item') {
+    var items = state.data[state.editTarget.menuId];
+    if (items && items[state.editTarget.itemIdx]) {
+      items[state.editTarget.itemIdx].text = val;
+    }
+    renderContent();
+  }
+  saveState();
+  closeEdit();
+}
+
+// ========== Content Rendering ========== 
+function getModuleDesc(m) {
+  var descs = {
+    exam: '4科目标签页切换 · 勾选完成 · 距考试倒计时见左下角',
+    newspaper: '每日4条新闻 · 可记录阅读时长',
+    fitness: '健身项目管理 · 勾选完成 · 自动记录时长',
+    sewing: '缝纫技能练习 · 视频推荐 · 进度跟踪',
+    speaking: '每日4条口语练习 · 🎧发音提示 · 初高中基础',
+    culture: '每日5条 · 朝代历史 + 传统礼仪 · 可补充修改',
+    custom: '自定义内容管理',
+  };
+  return descs[m.type] || '自定义模块';
+}
+
+function renderContent() {
+  var m = state.menus.find(function(x){ return x.id === state.activeMenu; });
+  if (!m) {
+    document.getElementById('mainContent').innerHTML = '<div style="color:var(--text-dim);text-align:center;padding:40px;">请从左侧选择或添加模块</div>';
+    return;
+  }
+
+  var html = '<div class="module active">';
+
+  // Countdown banner (always show)
+  var now = new Date();
+  var exam = new Date(EXAM_DATE);
+  var days = Math.max(0, Math.ceil((exam - now) / 86400000));
+  html += '<div class="countdown-banner">';
+  html += '<span class="cd-icon">🎯</span>';
+  html += '<div class="cd-info"><div class="cd-big">' + days + ' 天</div><div class="cd-txt">距 2026年10月24日 自考</div></div>';
+  html += '</div>';
+
+  html += '<div class="module-header">' + m.icon + ' ' + m.label + '</div>';
+  html += '<div class="module-desc">' + getModuleDesc(m) + '</div>';
+
+  // ===== EXAM MODULE (自考冲刺) ===== 
+  if (m.type === 'exam') {
+    // Subject tabs
+    html += '<div class="subject-tabs">';
+    SUBJECTS.forEach(function(sub) {
+      html += '<div class="subject-tab ' + (state.activeSubject === sub.id ? 'active' : '') + '" onclick="switchSubject(\'' + sub.id + '\')">';
+      html += sub.icon + ' ' + sub.label;
+      html += '</div>';
+    });
+    html += '</div>';
+
+    // Active subject content
+    var sub = SUBJECTS.find(function(x){ return x.id === state.activeSubject; });
+    var items = state.data[state.activeSubject] || [];
+    var done = items.filter(function(i){ return i.done; }).length;
+
+    // Stats
+    html += '<div class="glass-card"><div class="card-title">' + sub.icon + ' ' + sub.label + ' 学习进度</div>';
+    html += '<div class="stat-grid">';
+    html += '<div class="stat-box"><div class="sv">' + items.length + '</div><div class="sl">总内容项</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + done + '</div><div class="sl">已完成</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + (items.length - done) + '</div><div class="sl">待完成</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + formatTimerVal(state.timers[sub.id] || 0) + '</div><div class="sl">学习时长</div></div>';
+    html += '</div></div>';
+
+    // Timer
+    html += renderTimer(sub.id, sub.label);
+
+    // Content list
+    html += '<div class="glass-card"><div class="card-title">📋 学习内容</div>';
+    if (items.length === 0) {
+      html += '<div style="color:var(--text-dim);text-align:center;padding:20px 0;font-size:13px;">暂无内容，在下方添加</div>';
+    } else {
+      items.forEach(function(item, i) { html += renderItemSimple(item, i, sub.id); });
+    }
+    html += '<div class="add-row">';
+    html += '<input type="text" placeholder="添加新的学习内容..." onkeydown="if(event.key===\'Enter\'){addContent(\'' + sub.id + '\',this.value);this.value=\'\'}">';
+    html += '<button class="btn btn-primary btn-sm" onclick="addContent(\'' + sub.id + '\',this.previousElementSibling.value);this.previousElementSibling.value=\'\'">+ 添加</button>';
+    html += '</div></div>';
+
+    // All subjects summary
+    html += '<div class="glass-card"><div class="card-title">📊 四科总览</div>';
+    html += '<div class="stat-grid">';
+    var totalItems = 0, totalDone = 0, totalSec = 0;
+    SUBJECTS.forEach(function(s) {
+      var d = state.data[s.id] || [];
+      totalItems += d.length;
+      totalDone += d.filter(function(i){ return i.done; }).length;
+      totalSec += (state.timers[s.id] || 0);
+    });
+    html += '<div class="stat-box"><div class="sv">' + totalItems + '</div><div class="sl">总学习项</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + totalDone + '</div><div class="sl">总完成</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + formatTimerVal(totalSec) + '</div><div class="sl">总学习时长</div></div>';
+    html += '<div class="stat-box"><div class="sv">' + Math.round(totalDone / totalItems * 100) + '%</div><div class="sl">总完成率</div></div>';
+    html += '</div></div>';
+
+  // ===== OTHER MODULES ===== 
+  } else {
+    var items = state.data[m.id] || [];
+
+    // Timer for some modules
+    if (['newspaper','speaking','culture'].includes(m.type)) {
+      html += renderTimer(m.id, m.label);
+    }
+
+    // Module-specific stats
+    if (m.type === 'fitness') {
+      var doneF = items.filter(function(i){ return i.done; }).length;
+      var minF = items.filter(function(i){ return i.done; }).reduce(function(s,i){ return s + (parseInt(i.meta)||0); }, 0);
+      html += '<div class="glass-card"><div class="card-title">📊 今日统计</div><div class="stat-grid">';
+      html += '<div class="stat-box"><div class="sv">' + doneF + '/' + items.length + '</div><div class="sl">完成项目</div></div>';
+      html += '<div class="stat-box"><div class="sv">' + minF + '</div><div class="sl">已练时长(分)</div></div>';
+      html += '</div></div>';
+    }
+
+    // Content list
+    html += '<div class="glass-card"><div class="card-title">📋 内容列表</div>';
+    if (items.length === 0) {
+      html += '<div style="color:var(--text-dim);text-align:center;padding:20px 0;font-size:13px;">暂无内容，在下方添加</div>';
+    } else {
+      items.forEach(function(item, i) { html += renderContentItem(m, item, i); });
+    }
+    html += '<div class="add-row">';
+    html += '<input type="text" placeholder="添加新内容..." onkeydown="if(event.key===\'Enter\'){addContent(\'' + m.id + '\',this.value);this.value=\'\'}">';
+    html += '<button class="btn btn-primary btn-sm" onclick="addContent(\'' + m.id + '\',this.previousElementSibling.value);this.previousElementSibling.value=\'\'">+ 添加</button>';
+    html += '</div></div>';
+
+    // Module-specific extras
+    if (m.type === 'newspaper') {
+      html += '<div class="glass-card"><div class="card-title">✍️ 读报感想</div>';
+      html += '<textarea placeholder="今日读报心得..." onchange="saveExtra(\'' + m.id + '\',\'thoughts\',this.value)">' + getExtra(m.id,'thoughts') + '</textarea></div>';
+    }
+    if (m.type === 'sewing') {
+      var v = generateSewingVideo(new Date().getDate());
+      html += '<div class="glass-card"><div class="card-title">🎬 今日推荐视频</div>';
+      html += '<div style="font-size:15px;font-weight:700;margin-bottom:4px;">' + v.title + '</div>';
+      html += '<div style="font-size:12px;color:var(--text-dim);">B站搜索关键词：' + v.search + '</div>';
+      html += '<a href="https://search.bilibili.com/all?keyword=' + encodeURIComponent(v.search) + '" target="_blank" style="display:inline-block;margin-top:8px;font-size:13px;color:var(--accent);text-decoration:none;">📺 去 B站 观看 →</a>';
+      html += '</div>';
+    }
+    if (m.type === 'speaking') {
+      html += '<div class="glass-card"><div class="card-title">💡 口语小贴士</div>';
+      html += '<div style="font-size:13px;line-height:1.7;">• 先大声朗读3遍，注意连读和语调<br>• 尝试用替换词造句，举一反三<br>• 🎧 点击发音图标查看音标，帮助纠正发音<br>• 每天坚持练习，语感会自然提升</div></div>';
+    }
+    if (m.type === 'culture') {
+      html += '<div class="glass-card"><div class="card-title">📝 今日收获</div>';
+      html += '<textarea placeholder="记录今天学到的文化知识..." onchange="saveExtra(\'' + m.id + '\',\'harvest\',this.value)">' + getExtra(m.id,'harvest') + '</textarea></div>';
+    }
+  }
+
+  html += '</div>';
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function formatTimerVal(sec) {
+  var m = Math.floor(sec / 60);
+  if (m < 60) return m + '分';
+  var h = Math.floor(m / 60);
+  var rm = m % 60;
+  return h + '时' + rm + '分';
+}
+
+function renderItemSimple(item, i, dataId) {
+  return '<div class="content-item ' + (item.done ? 'completed' : '') + '">' +
+    '<div class="ci-checkbox ' + (item.done ? 'checked' : '') + '" onclick="toggleItem(\'' + dataId + '\',' + i + ')"></div>' +
+    '<div class="ci-text">' + item.text + '</div>' +
+    '<div class="ci-actions">' +
+      '<button class="btn-icon" onclick="startEditItem(\'' + dataId + '\',' + i + ')" title="编辑">✏️</button>' +
+      '<button class="btn-icon" onclick="deleteItem(\'' + dataId + '\',' + i + ')" title="删除" style="color:var(--red);">🗑️</button>' +
+    '</div></div>';
+}
+
+function renderContentItem(m, item, i) {
+  var extra = '';
+  if (item.link) {
+    extra = '<a href="' + item.link + '" target="_blank" class="news-link" style="margin-left:6px;">阅读全文 →</a>';
+  }
+  if (item.meta) {
+    extra = '<span class="pill pill-green" style="margin-left:6px;">' + item.meta + '</span>';
+  }
+  if (item.video) {
+    extra = '<div style="font-size:11px;color:var(--text-dim);margin-top:2px;">🎬 ' + item.video + '</div>';
+  }
+
+  var displayText = item.text;
+  if (m.type === 'speaking' && item.text.indexOf('|') > -1) {
+    var parts = item.text.split('|');
+    var phHtml = '';
+    if (item.ph) {
+      phHtml = ' <span class="phonetics-tip">🎧 ' + item.ph + '</span>';
+    }
+    displayText = '<div><div class="speak-en">' + parts[0].trim() + phHtml + '</div><div class="speak-cn">' + parts[1].trim() + '</div></div>';
+  }
+  if (m.type === 'culture' && item.text.indexOf('：') > -1) {
+    var idx = item.text.indexOf('：');
+    displayText = '<div><div style="font-weight:700;">' + item.text.substring(0, idx) + '</div><div style="font-size:12px;color:var(--text-dim);line-height:1.5;margin-top:2px;">' + item.text.substring(idx + 1) + '</div></div>';
+  }
+
+  return '<div class="content-item ' + (item.done ? 'completed' : '') + '">' +
+    '<div class="ci-checkbox ' + (item.done ? 'checked' : '') + '" onclick="toggleItem(\'' + m.id + '\',' + i + ')"></div>' +
+    '<div class="ci-text">' + displayText + extra + '</div>' +
+    '<div class="ci-actions">' +
+      '<button class="btn-icon" onclick="startEditItem(\'' + m.id + '\',' + i + ')" title="编辑">✏️</button>' +
+      '<button class="btn-icon" onclick="deleteItem(\'' + m.id + '\',' + i + ')" title="删除" style="color:var(--red);">🗑️</button>' +
+    '</div></div>';
+}
+
+function renderTimer(dataId, label) {
+  var sec = state.timers[dataId] || 0;
+  var mm = String(Math.floor(sec / 60)).padStart(2, '0');
+  var ss = String(sec % 60).padStart(2, '0');
+  return '<div class="glass-card"><div class="card-title">⏱️ ' + label + ' 计时</div>' +
+    '<div style="display:flex;align-items:center;gap:12px;">' +
+    '<span class="timer-val" id="timer_' + dataId + '">' + mm + ':' + ss + '</span>' +
+    '<button class="btn btn-green btn-sm" id="tbtn_' + dataId + '" onclick="toggleTimer(\'' + dataId + '\')">▶ 开始</button>' +
+    '<button class="btn btn-ghost btn-sm" onclick="resetTimer(\'' + dataId + '\')">↻ 重置</button>' +
+    '</div></div>';
+}
+
+// ========== Subject Switch ========== 
+function switchSubject(id) {
+  state.activeSubject = id;
+  saveState();
+  renderContent();
+}
+
+// ========== Timer ========== 
+function toggleTimer(dataId) {
+  if (state.timerIntervals[dataId]) {
+    clearInterval(state.timerIntervals[dataId]);
+    state.timerIntervals[dataId] = null;
+    var btn = document.getElementById('tbtn_' + dataId);
+    if (btn) { btn.textContent = '▶ 开始'; btn.className = 'btn btn-green btn-sm'; }
+    saveState();
+  } else {
+    state.timerIntervals[dataId] = setInterval(function() {
+      state.timers[dataId] = (state.timers[dataId] || 0) + 1;
+      var el = document.getElementById('timer_' + dataId);
+      if (el) {
+        var s = state.timers[dataId];
+        el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+    }, 1000);
+    var btn = document.getElementById('tbtn_' + dataId);
+    if (btn) { btn.textContent = '⏸ 暂停'; btn.className = 'btn btn-red btn-sm'; }
+  }
+}
+
+function resetTimer(dataId) {
+  if (state.timerIntervals[dataId]) {
+    clearInterval(state.timerIntervals[dataId]);
+    state.timerIntervals[dataId] = null;
+  }
+  state.timers[dataId] = 0;
+  saveState();
+  renderContent();
+}
+
+// ========== Content CRUD ========== 
+function addContent(dataId, text) {
+  text = (text || '').trim();
+  if (!text) return;
+  if (!state.data[dataId]) state.data[dataId] = [];
+  var m = state.menus.find(function(x){ return x.id === state.activeMenu; });
+  var item = { text: text, done: false };
+  // Auto-parse minutes for fitness items
+  if (m && m.type === 'fitness') {
+    var match = text.match(/(\d+)\s*分钟/);
+    if (match) item.meta = match[1] + '分钟';
+  }
+  state.data[dataId].push(item);
+  saveState();
+  renderContent();
+  showToast('已添加内容');
+}
+
+function toggleItem(dataId, idx) {
+  var items = state.data[dataId];
+  if (!items || !items[idx]) return;
+  items[idx].done = !items[idx].done;
+  saveState();
+  renderContent();
+}
+
+function deleteItem(dataId, idx) {
+  var items = state.data[dataId];
+  if (!items) return;
+  items.splice(idx, 1);
+  saveState();
+  renderContent();
+  showToast('已删除');
+}
+
+function startEditItem(dataId, idx) {
+  var items = state.data[dataId];
+  if (!items || !items[idx]) return;
+  state.editTarget = { type: 'item', menuId: dataId, itemIdx: idx };
+  var input = document.getElementById('editInput');
+  input.value = items[idx].text;
+  document.getElementById('editModal').classList.add('show');
+  setTimeout(function(){ input.focus(); }, 100);
+}
+
+// ========== Extra Data ========== 
+function getExtra(menuId, key) {
+  return localStorage.getItem('extra_' + menuId + '_' + key) || '';
+}
+function saveExtra(menuId, key, val) {
+  localStorage.setItem('extra_' + menuId + '_' + key, val);
+  showToast('已保存');
+}
+
+// ========== Boot ========== 
+function init() {
+  loadState();
+  initDefaultData();
+  checkDailyRefresh();
+  updateCountdown();
+  setInterval(updateCountdown, 60000);
+  renderMenu();
+  renderContent();
+}
+init();
+
+// ========== PWA Service Worker ========== 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(function(reg) {
+    console.log('Work Buddy SW 注册成功', reg.scope);
+  }).catch(function(err) {
+    console.log('SW 注册失败', err);
+  });
+}
+
+// ========== Generate App Icons ========== 
+function generateIcons() {
+  // 192px icon
+  var c192 = document.createElement('canvas');
+  c192.width = 192; c192.height = 192;
+  var ctx192 = c192.getContext('2d');
+  // Background
+  ctx192.fillStyle = '#3da666';
+  ctx192.beginPath();
+  ctx192.arc(96, 96, 96, 0, Math.PI * 2);
+  ctx192.fill();
+  // Inner circle
+  ctx192.fillStyle = '#fff';
+  ctx192.beginPath();
+  ctx192.arc(96, 96, 60, 0, Math.PI * 2);
+  ctx192.fill();
+  // Text
+  ctx192.fillStyle = '#3da666';
+  ctx192.font = 'bold 72px sans-serif';
+  ctx192.textAlign = 'center';
+  ctx192.textBaseline = 'middle';
+  ctx192.fillText('🌿', 96, 96);
+  // Save
+  var a192 = document.createElement('a');
+  a192.download = 'icon-192.png';
+  a192.href = c192.toDataURL('image/png');
+  // Don't auto-download, just store reference
+
+  // 512px icon
+  var c512 = document.createElement('canvas');
+  c512.width = 512; c512.height = 512;
+  var ctx512 = c512.getContext('2d');
+  ctx512.fillStyle = '#3da666';
+  ctx512.beginPath();
+  ctx512.arc(256, 256, 256, 0, Math.PI * 2);
+  ctx512.fill();
+  ctx512.fillStyle = '#fff';
+  ctx512.beginPath();
+  ctx512.arc(256, 256, 160, 0, Math.PI * 2);
+  ctx512.fill();
+  ctx512.fillStyle = '#3da666';
+  ctx512.font = 'bold 192px sans-serif';
+  ctx512.textAlign = 'center';
+  ctx512.textBaseline = 'middle';
+  ctx512.fillText('🌿', 256, 256);
+}
+generateIcons();
+</script>
+</body>
+</html>
